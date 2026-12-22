@@ -1,0 +1,27 @@
+# Local demo only. The password is a throwaway value for a database with synthetic data,
+# published on the loopback interface.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: erp
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d erp"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    profiles: ["api"]
+    environment:
+      DATABASE_URL: postgresql://erp:local-demo-only@db:5432/erp
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
